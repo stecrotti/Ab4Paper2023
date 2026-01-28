@@ -20,9 +20,10 @@ using ChainRulesCore: @ignore_derivatives
 using ChainRulesCore: NoTangent
 using CSV: File
 using DataFrames: DataFrame
-using Flux: @functor
+using Flux: @layer
 using Flux: Adam
 using Flux: logsoftmax
+using Flux: setup
 using Flux: params
 using Flux: update!
 using LazyArtifacts: @artifact_str

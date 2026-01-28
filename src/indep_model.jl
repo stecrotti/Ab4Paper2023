@@ -10,7 +10,7 @@ struct IndepStates{H}
     end
 end
 Flux.trainable(states::IndepStates) = (states.h,)
-@functor IndepStates
+@layer IndepStates
 number_of_states(states::IndepStates) = size(states.h, 3) + states.z
 
 function IndepStates(z::Int, states::IndepSite...)

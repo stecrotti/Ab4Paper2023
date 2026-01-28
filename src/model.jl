@@ -22,7 +22,8 @@ struct Model{St,M,Z,F}
     end
 end
 Flux.trainable(model::Model) = (model.states, model.μ, model.ζ)
-@functor Model
+@layer Model
+# @layer Model trainable = (:states, :μ, :ζ)
 
 """
     number_of_rounds(model)
@@ -165,30 +166,30 @@ function learn!(
     batchsize = number_of_sequences(data),
     callback = nothing,
     history = MVHistory(),
-    ps = params(model), # parameters to optimize over
+    state = setup(opt, model), # Flux states wrapping the parameters to be trained
     rare_binding::Bool = false
 )
     @assert number_of_rounds(model) == number_of_rounds(data)
     _epochs = epochs2range(epochs)
-    for epoch = _epochs
-        for batch in minibatches(data, batchsize)
-            gs = gradient(ps) do
-                ll = log_likelihood(model, data; rare_binding = rare_binding, batch = batch)
-                @ignore_derivatives push!(history, :loglikelihood_batch, ll)
-                @ignore_derivatives push!(history, :epoch, epoch)
-                return reg() - ll
+        for epoch = _epochs
+            for batch in minibatches(data, batchsize)
+                gs = gradient(params(model)) do
+                    ll = log_likelihood(model, data; rare_binding = rare_binding, batch = batch)
+                    @ignore_derivatives push!(history, :loglikelihood_batch, ll)
+                    @ignore_derivatives push!(history, :epoch, epoch)
+                    return reg() - ll
+                end
+                update!(state, model, gs)
+                callback === nothing || callback()
             end
-            update!(opt, ps, gs)
-            callback === nothing || callback()
+            push!(
+                history,
+                :loglikelihood,
+                log_likelihood(model, data; rare_binding = rare_binding)
+            )
         end
-        push!(
-            history,
-            :loglikelihood,
-            log_likelihood(model, data; rare_binding = rare_binding)
-        )
+        return history
     end
-    return history
-end
 
 """
     rare_binding_gauge!(model)

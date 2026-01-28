@@ -1,7 +1,7 @@
 struct IndepSite{H<:AbstractMatrix}
     h::H
 end
-@functor IndepSite
+@layer IndepSite
 IndepSite(A::Int, L::Int, ::Type{T} = Float64) where {T} = IndepSite(randn(T,A,L) ./ T(√L))
 function energies(sequences::Sequences, state::IndepSite)
     A, L, S = size(sequences)
@@ -16,7 +16,7 @@ struct Epistasis{H<:AbstractMatrix, J<:AbstractArray{<:Any,4}}
     h::H
     J::J
 end
-@functor Epistasis
+@layer Epistasis
 function Epistasis(A::Int, L::Int, ::Type{T} = Float64) where {T}
     return Epistasis(randn(T, A, L), randn(T, A, L, A, L))
 end
@@ -40,7 +40,7 @@ end
 struct ConstEnergy{E<:AbstractArray{<:Real,0}}
     e::E
 end
-@functor ConstEnergy
+@layer ConstEnergy
 ConstEnergy(x::Real) = ConstEnergy(fill(x))
 ConstEnergy(::Type{T} = Float64) where {T} = ConstEnergy(fill(zero(T)))
 energies(sequences::Sequences, state::ConstEnergy) = repeat(state.e, size(sequences, 3))
@@ -51,7 +51,7 @@ energies(sequences::Sequences, state::ConstEnergy) = repeat(state.e, size(sequen
 #
 struct ZeroEnergy{E<:AbstractArray{<:Real,0}} end
 ZeroEnergy(T::Type{<:Real} = Bool) = ZeroEnergy{Array{T,0}}()
-@functor ZeroEnergy
+@layer ZeroEnergy
 energies(sequences::Sequences, state::ZeroEnergy) = energies(sequences, ConstEnergy(state))
 function ChainRulesCore.rrule(::typeof(energies), sequences::Sequences, state::ZeroEnergy)
     zero_energies_pullback(_) = (NoTangent(), NoTangent(), NoTangent())
@@ -67,14 +67,14 @@ struct DeepEnergy{T}
     m::T
 end
 energies(sequences::Sequences, state::DeepEnergy) = vec(state.m(sequences))
-@functor DeepEnergy
+@layer DeepEnergy
 
 
 #= Represents a location-independent bias =#
 struct GlobBias{H<:AbstractVector}
     h::H
 end
-@functor GlobBias
+@layer GlobBias
 GlobBias(A::Int, ::Type{T} = Float64) where {T} = GlobBias(randn(T, A) ./ 100)
 function energies(sequences::Sequences, state::GlobBias)
     A, L, S = size(sequences)
@@ -104,7 +104,7 @@ function SimpleAR(A::Int, L::Int, ::Type{T} = Float64) where {T}
     return SimpleAR(randn(T, A, L), randn(T, A, L, A, L))
 end
 Flux.trainable(state::SimpleAR) = (state.biases, state.weights)
-@functor SimpleAR
+@layer SimpleAR
 
 function energies(sequences::Sequences, state::SimpleAR)
     A, L, _ = size(sequences)
@@ -134,7 +134,7 @@ struct AndEnergy{T<:Tuple}
     s::T
     AndEnergy(states...) = new{typeof(states)}(states)
 end
-@functor AndEnergy
+@layer AndEnergy
 energies(sequences, state::AndEnergy) = mapreduce(+, state.s) do s
     energies(sequences, s)
 end
